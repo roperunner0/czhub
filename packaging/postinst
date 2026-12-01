@@ -1,0 +1,26 @@
+#!/bin/sh
+# Let the default user draw to the screen and read the keyboard
+# (same as M5Stack's Python_FrameBuffer_HelloWorld example).
+set -e
+# Normal login users (UID 1000+, home in /home), plus whoever ran sudo.
+users=$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {print $1}' /etc/passwd)
+[ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && users="$users $SUDO_USER"
+for u in $(printf '%s\n' $users | sort -u); do
+    for grp in video input; do
+        if getent group "$grp" >/dev/null && ! id -nG "$u" | tr ' ' '\n' | grep -qx "$grp"; then
+            usermod -aG "$grp" "$u" || true
+        fi
+    done
+done
+mkdir -p /var/lib/czhub
+chmod 0755 /var/lib/czhub
+# Background update checks (read-only: they never install anything).
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    if [ "$1" = "configure" ] && [ -z "$2" ]; then
+        systemctl enable --now czhub-update-check.timer || true   # first install only
+    else
+        systemctl try-restart czhub-update-check.timer || true    # upgrade: keep user's choice
+    fi
+fi
+exit 0

@@ -1,0 +1,17 @@
+[Unit]
+Description=czhub: check installed apps for newer GitHub releases
+Documentation=https://github.com/roperunner0/czhub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/usr/share/APPLaunch/apps/czhub
+ExecStart=/usr/bin/python3 -m czhub check-updates --quiet --system
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+# Only reads GitHub and writes /var/lib/czhub/updates.json. It never installs.
+ProtectSystem=full
+PrivateTmp=true
+NoNewPrivileges=true

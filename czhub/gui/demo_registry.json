@@ -1,0 +1,300 @@
+{
+ "schema_version": 2,
+ "apps": [
+  {
+   "title": "Desk Mode",
+   "summary": "Plug in HDMI, get the Pi desktop, type on the Cardputer's own keyboard",
+   "version": "1.0.1",
+   "source_repo": "https://github.com/InstantComet/cz-desk-mode",
+   "author": {
+    "github": "InstantComet",
+    "display_name": "InstantComet"
+   },
+   "categories": [
+    "System Tools"
+   ],
+   "download": {
+    "package": "cz-desk-mode"
+   }
+  },
+  {
+   "title": "DualRadio",
+   "summary": "Built-in + USB Wi-Fi/Bluetooth manager: monitor survey, hotspot, BT pairing",
+   "version": "1.4.2",
+   "source_repo": "https://github.com/RIAL0/DualRadio",
+   "author": {
+    "display_name": "Ricardo (RIAL0)",
+    "github": "RIAL0"
+   },
+   "categories": [
+    "System Tools",
+    "Radio & Comms"
+   ],
+   "download": {
+    "package": "dualradio"
+   }
+  },
+  {
+   "title": "Pinyin Input",
+   "summary": "Offline pinyin input with a compact top candidate strip.",
+   "version": "0.1.1",
+   "source_repo": "",
+   "author": {
+    "display_name": "Wang Zhen",
+    "github": "Lililiuliu"
+   },
+   "categories": [
+    "System Tools",
+    "Creative & Office"
+   ],
+   "download": {
+    "package": "cardputer-pinyin"
+   }
+  },
+  {
+   "title": "TeeVee",
+   "summary": "FREE Live TV, 37 retro channels with a TV guide, and radio in your pocket.",
+   "version": "1.7.2",
+   "source_repo": "",
+   "author": {
+    "display_name": "Software Amusements",
+    "github": "FuzzyDweeb"
+   },
+   "categories": [
+    "Media",
+    "Lifestyle"
+   ],
+   "download": {
+    "package": "teevee"
+   }
+  },
+  {
+   "title": "ICOMzero",
+   "summary": "Direct radio listening, waterfall, CW decoding and FT8 with QSO logging.",
+   "version": "0.18.0",
+   "source_repo": "https://github.com/unagisan69/ICOMzero",
+   "author": {
+    "github": "unagisan69",
+    "display_name": "unagisan69"
+   },
+   "categories": [
+    "Radio & Comms"
+   ],
+   "download": {
+    "package": "icomzero"
+   }
+  },
+  {
+   "title": "MagScan",
+   "summary": "Metal detector for CardputerZero C154/C154-B (needs the BMM150 magnetometer)",
+   "version": "1.0.2",
+   "source_repo": "https://github.com/nerdosity/magscan",
+   "author": {
+    "display_name": "nerdosity",
+    "github": "nerdosity"
+   },
+   "categories": [
+    "Lifestyle",
+    "Other"
+   ],
+   "download": {
+    "package": "magscan"
+   }
+  },
+  {
+   "title": "CardShot",
+   "summary": "Capture screenshots and record the screen anytime, with gallery and web access",
+   "version": "0.1.0",
+   "source_repo": "https://github.com/journey-ad/M5CardputerZero-CardShot",
+   "author": {
+    "github": "journey-ad",
+    "display_name": "journey-ad"
+   },
+   "categories": [
+    "System Tools"
+   ],
+   "download": {
+    "package": "cardshot"
+   }
+  },
+  {
+   "title": "CardFlash",
+   "summary": "Download Linux distros and flash them to a USB drive, no PC needed",
+   "version": "0.1.4-1",
+   "source_repo": "https://gitlab.com/ScarletPachyderm/cardflash",
+   "author": {
+    "display_name": "ScarletPachyderm",
+    "github": "ScarletPachydermDev"
+   },
+   "categories": [
+    "System Tools"
+   ],
+   "download": {
+    "package": "cardflash"
+   }
+  },
+  {
+   "title": "Calendar",
+   "summary": "Compact calendar with ICS sync, lunar dates, regional holidays, and almanac.",
+   "version": "0.1.5-m5stack1",
+   "source_repo": "https://github.com/CardputerZero/Calendar",
+   "author": {
+    "display_name": "Zhu Zhe",
+    "github": "zhuzhe1983"
+   },
+   "categories": [
+    "System Tools",
+    "Lifestyle"
+   ],
+   "download": {
+    "package": "calendar"
+   }
+  },
+  {
+   "title": "AirSIM Cardputer",
+   "summary": "Calls, SMS and two-way audio through an Android phone over Wi-Fi or Bluetooth.",
+   "version": "0.3.13-1",
+   "source_repo": "https://github.com/kai-wu-cortex/airsim-cardputer",
+   "author": {
+    "github": "kai-wu-cortex",
+    "display_name": "Kyle"
+   },
+   "categories": [
+    "Radio & Comms"
+   ],
+   "download": {
+    "package": "airsim-cardputer"
+   }
+  },
+  {
+   "title": "Ipdoit",
+   "summary": "An Uncomplicated Firewall (UFW) Helper",
+   "version": "0.3.1",
+   "source_repo": "https://github.com/Sudrien/ipdoit-for-cardputer-zero",
+   "author": {
+    "github": "Sudrien",
+    "display_name": "Sudrien"
+   },
+   "categories": [
+    "System Tools"
+   ],
+   "download": {
+    "package": "ipdoit-for-cardputer-zero"
+   }
+  },
+  {
+   "title": "ntfyzero",
+   "summary": "Unofficial ntfy client: push notifications with per-topic alerts",
+   "version": "0.1.0-rev1",
+   "source_repo": "https://github.com/matqua/ntfyzero",
+   "author": {
+    "display_name": "matqua",
+    "github": "matqua"
+   },
+   "categories": [
+    "System Tools",
+    "Hardware & IoT"
+   ],
+   "download": {
+    "package": "ntfyzero"
+   }
+  },
+  {
+   "title": "ZeroRadio",
+   "summary": "Pocket radio lab: SDR, scanner, memories, ADS-B, AIS and ISM",
+   "version": "1.2.0",
+   "source_repo": "https://github.com/andreahaku/zeroradio",
+   "author": {
+    "github": "andreahaku",
+    "display_name": "Andrea Salvatore (IU4APC)"
+   },
+   "categories": [
+    "Radio & Comms"
+   ],
+   "download": {
+    "package": "zeroradio"
+   }
+  },
+  {
+   "title": "Doody Calls - Turd World War",
+   "summary": "Squad up and flush out the Doodies: a full family-friendly 3D shooter.",
+   "version": "2.0.11",
+   "source_repo": "",
+   "author": {
+    "display_name": "Doody Calls - Turd World War",
+    "github": "FuzzyDweeb"
+   },
+   "categories": [
+    "Games",
+    "Other"
+   ],
+   "download": {
+    "package": "doodycalls"
+   }
+  },
+  {
+   "title": "\u4ed9\u52511\u00b7 Zero",
+   "summary": "\u5728 CardputerZero \u4e0a\u73a9\u300a\u4ed9\u5251\u5947\u4fa0\u4f201\u67d4\u60c5\u5178\u85cf\u7248\u300b\u3002\u4e0d\u542b\u6e38\u620f\u6570\u636e\uff0c\u652f\u6301\u76f4\u63a5\u8d44\u6e90 ZIP\uff0c\u65e0\u9700\u89e3\u538b\u3002",
+   "version": "1.0",
+   "source_repo": "https://github.com/n1zjqo/pal1-zero-source",
+   "author": {
+    "display_name": "\u594b\u817e\u7684\u8304\u5b50",
+    "github": "n1zjqo"
+   },
+   "categories": [
+    "Games"
+   ],
+   "download": {
+    "package": "xianjian1-zero"
+   }
+  },
+  {
+   "title": "Desktop",
+   "summary": "See the CardputerZero's hidden Pi desktop on its built-in screen",
+   "version": "1.0.1",
+   "source_repo": "",
+   "author": {
+    "github": "datianda",
+    "display_name": "WanWuLab"
+   },
+   "categories": [
+    "System Tools"
+   ],
+   "download": {
+    "package": "wanwu-desktop"
+   }
+  },
+  {
+   "title": "BitMap16 DX",
+   "summary": "Draw tiny pixel art, collect palettes, and export your sketches.",
+   "version": "0.9.1-1",
+   "source_repo": "https://github.com/bradmcnally/bitmap16dx",
+   "author": {
+    "display_name": "beepbot",
+    "github": "bradmcnally"
+   },
+   "categories": [
+    "Creative & Office"
+   ],
+   "download": {
+    "package": "bitmap16dx"
+   }
+  },
+  {
+   "title": "Android Texter",
+   "summary": "Your phone's SMS on the card. Pair by scanning a QR.",
+   "version": "1.0",
+   "source_repo": "",
+   "author": {
+    "github": "argosautomation",
+    "display_name": "Phil Portman"
+   },
+   "categories": [
+    "Radio & Comms"
+   ],
+   "download": {
+    "package": "cz-atext"
+   }
+  }
+ ]
+}

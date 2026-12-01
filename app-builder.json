@@ -1,0 +1,40 @@
+{
+  "package_name": "czhub",
+  "version": "0.6.0",
+  "app_name": "czhub",
+  "bin_name": "czhub",
+  "description": "GitHub companion for the App Store: check, install and update apps from GitHub",
+  "store": {
+    "summary": "Check, install and update your apps straight from GitHub",
+    "description": "czhub connects your CardputerZero to GitHub. See which installed App Store apps have a newer release on GitHub and update them in one step, install apps from any GitHub repo (even ones not in the store), build a .deb on the device from source when a release has none, and read each app's README and release notes. Downloads are checked against GitHub's checksum and your CPU type before installing. Optional sign-in with a short code on your phone. Checks for updates in the background every 6 hours and asks before installing each one. Built-in setup and help on every screen (press H).",
+    "categories": [
+      "System Tools",
+      "Development"
+    ],
+    "screenshots": [
+      "screenshots/home.png",
+      "screenshots/review.png",
+      "screenshots/app_detail.png",
+      "screenshots/install.png",
+      "screenshots/sign_in.png",
+      "screenshots/setup.png"
+    ],
+    "icon": "packaging/icon.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/roperunner0/czhub",
+    "author": {
+      "github": "roperunner0",
+      "display_name": "Rabid Gummy"
+    },
+    "share_code": "CZHB",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": true,
+      "external_display": false
+    }
+  }
+}
