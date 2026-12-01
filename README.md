@@ -239,6 +239,5 @@ posted in the PR.
 
 ## Next up
 
-- Test on a real CardputerZero (sign-in, installs, timer).
 - Archive (.zip/.tar.gz) installs with a "choose what to run" step.
 - Optional: let background checks use the sign-in token for higher limits.
