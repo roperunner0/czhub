@@ -288,6 +288,15 @@ def install_from_source(owner, repo, tag, hint=None, expect_package=None, title=
                             "It will install alongside the store version.")
         if warnings and confirm and not confirm(warnings):
             raise InstallError("Cancelled.")
+        if os.geteuid() != 0:
+            # The helper installs only releases it downloads from GitHub itself,
+            # never a .deb built here. The user installs this one by hand.
+            keep = os.path.join(config.CACHE_DIR, "downloads", os.path.basename(deb))
+            os.makedirs(os.path.dirname(keep), exist_ok=True)
+            shutil.copy(deb, keep)
+            raise InstallError("Built, but not installed: czhub installs only GitHub "
+                               "releases. To install this build, open the Terminal and "
+                               f"run: sudo apt install {keep}")
         say("install")
         installer.install_deb(deb, log)
         installer.track(pkg, repo=f"{owner}/{repo}", tag=label, asset="source",

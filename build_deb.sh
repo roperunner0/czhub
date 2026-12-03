@@ -23,7 +23,7 @@ OUT="${1:-dist}"
 PREFIX=/usr/share/APPLaunch
 APPDIR=$PREFIX/apps/$PKG
 
-python3 -m unittest -q tests.test_core tests.test_gui tests.test_installer tests.test_updates tests.test_builder tests.test_art
+python3 -m unittest -q tests.test_core tests.test_gui tests.test_installer tests.test_updates tests.test_builder tests.test_art tests.test_helper tests.test_gh0st
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
@@ -35,6 +35,9 @@ mkdir -p "$STAGE/DEBIAN" "$STAGE$PREFIX/applications" "$STAGE$PREFIX/bin" \
 # opt-in per user (czhub notice on), because the store doesn't allow /etc/profile.d.
 install -m 0644 packaging/systemd/czhub-update-check.service "$STAGE/usr/lib/systemd/system/"
 install -m 0644 packaging/systemd/czhub-update-check.timer "$STAGE/usr/lib/systemd/system/"
+# The installer service: the only part of czhub that runs as root.
+install -m 0644 packaging/systemd/czhub-helper.socket "$STAGE/usr/lib/systemd/system/"
+install -m 0644 "packaging/systemd/czhub-helper@.service" "$STAGE/usr/lib/systemd/system/"
 install -m 0644 packaging/czhub-profile.sh "$STAGE$APPDIR/czhub-profile.sh"
 
 # Python package (no tests, no caches)

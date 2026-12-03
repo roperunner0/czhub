@@ -26,9 +26,19 @@ def to_rgb565(img):
     return Image.merge("LA", (lo, hi)).tobytes()
 
 
+def find_fb():
+    """The panel's framebuffer. The fb number changes between boots, so trust
+    the launcher's env first (Gh0st sets LV_LINUX_FBDEV_DEVICE), then the
+    stable name, then fb0."""
+    for var in ("LV_LINUX_FBDEV_DEVICE", "APPLAUNCH_LINUX_FBDEV_DEVICE"):
+        if os.environ.get(var):
+            return os.environ[var]
+    return "/dev/fb_lcd" if os.path.exists("/dev/fb_lcd") else "/dev/fb0"
+
+
 class Framebuffer:
     def __init__(self, device=None):
-        device = device or os.environ.get("APPLAUNCH_LINUX_FBDEV_DEVICE", "/dev/fb0")
+        device = device or find_fb()
         self.fd = os.open(device, os.O_RDWR)
         var = bytearray(160)
         fcntl.ioctl(self.fd, FBIOGET_VSCREENINFO, var)

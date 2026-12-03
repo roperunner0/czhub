@@ -1,6 +1,6 @@
 """Run the czhub GUI.
 
-  python3 -m czhub.gui                 on the device (draws to /dev/fb0)
+  python3 -m czhub.gui                 on the device (draws to the panel)
   python3 -m czhub.gui --demo          same, with sample data (no network)
   python3 -m czhub.gui --sim OUT KEYS  render to PNGs in OUT, feeding KEYS
                                        (comma-separated actions), demo data

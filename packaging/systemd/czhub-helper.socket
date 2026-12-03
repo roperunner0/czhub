@@ -1,0 +1,14 @@
+[Unit]
+Description=czhub installer service socket
+Documentation=https://github.com/roperunner0/czhub
+
+[Socket]
+ListenStream=/run/czhub-helper.sock
+# Every login user may connect; the helper checks the caller's UID and
+# installs only releases it downloads from GitHub itself.
+SocketMode=0666
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

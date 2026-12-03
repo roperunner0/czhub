@@ -13,7 +13,9 @@ Safety checks before anything is installed:
   - a .deb must be for this CPU, and its package name must match the store
     app (otherwise the user is warned and must confirm)
   - a program must be an ELF binary for this CPU
-Nothing runs as root except dpkg/apt themselves.
+Nothing runs as root except dpkg/apt themselves. A normal user installs
+and removes through czhub's root helper (helper.py), which downloads the
+release from GitHub itself and runs the same checks again.
 """
 import hashlib
 import json
@@ -64,15 +66,12 @@ def system_arch():
 
 
 def root_cmd(cmd):
-    """Prefix a command so it runs as root, or raise with a helpful message."""
+    """The command as is when running as root. A normal user goes through
+    czhub's helper instead, so this never reaches for sudo."""
     if os.geteuid() == 0:
         return cmd
-    if shutil.which("sudo"):
-        r = subprocess.run(["sudo", "-n", "true"], capture_output=True)
-        if r.returncode == 0:
-            return ["sudo", "-n"] + cmd
-    raise InstallError("czhub needs admin rights to install apps, and passwordless sudo "
-                       "isn't set up for this user.")
+    raise InstallError("czhub needs admin rights for this. Its installer service does "
+                       "installs; run this as root only from the Terminal.")
 
 
 def _run(cmd, log, timeout=900):
@@ -320,10 +319,19 @@ def install_deb(path, log):
                            "aren't available. See the log.")
 
 
-def uninstall(package, log):
+def uninstall_root(package, log):
     rc = _run(root_cmd(["dpkg", "-r", package]), log)
     if rc != 0:
         raise InstallError(f"Couldn't remove {package}. See the log.")
+
+
+def uninstall(package, log):
+    if os.geteuid() == 0:
+        uninstall_root(package, log)
+    else:
+        from . import helper
+        res = helper.call({"op": "remove", "package": package})
+        log.extend(res.get("log") or [])
     untrack(package)
 
 
@@ -392,6 +400,9 @@ def install_candidate(cand, owner, repo, tag, title=None, expect_package=None,
     step(name) is called as stages change; confirm(warnings) -> bool is
     called if checks produced warnings. Returns a result dict.
     """
+    if os.geteuid() != 0:
+        return _install_via_helper(cand, owner, repo, tag, title, expect_package, progress,
+                                   cancelled, step, confirm)
     log = []
     try:
         return _install_candidate(cand, owner, repo, tag, title, expect_package, progress,
@@ -399,6 +410,23 @@ def install_candidate(cand, owner, repo, tag, title=None, expect_package=None,
     except InstallError as e:
         e.log = log
         raise
+
+
+def _install_via_helper(cand, owner, repo, tag, title, expect_package, progress, cancelled,
+                        step, confirm):
+    from . import helper
+    say = step or (lambda s: None)
+    res = helper.call({"op": "install", "repo": f"{owner}/{repo}", "tag": tag,
+                       "asset": cand["asset"]["name"], "title": title or repo,
+                       "expect_package": expect_package},
+                      step=say, progress=progress, confirm=confirm, cancelled=cancelled)
+    track(res["package"], repo=f"{owner}/{repo}", tag=tag, asset=cand["asset"]["name"],
+          kind=res.get("kind", cand["kind"]), sha256=res.get("sha256"),
+          verified=bool(res.get("verified")), title=title or repo)
+    say("done")
+    return {"package": res["package"], "version": res.get("version"),
+            "verified": bool(res.get("verified")), "log": res.get("log") or [],
+            "wrapped": bool(res.get("wrapped"))}
 
 
 def _install_candidate(cand, owner, repo, tag, title, expect_package, progress, cancelled,

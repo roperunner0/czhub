@@ -17,6 +17,8 @@ chmod 0755 /var/lib/czhub
 # Background update checks (read-only: they never install anything).
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
+    systemctl enable czhub-helper.socket || true
+    systemctl restart czhub-helper.socket || true
     if [ "$1" = "configure" ] && [ -z "$2" ]; then
         systemctl enable --now czhub-update-check.timer || true   # first install only
     else

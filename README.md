@@ -17,7 +17,7 @@ screen (press **H**).
 ## Install on the Cardputer
 
 ```bash
-sudo apt install ./czhub_0.6.0_all.deb
+sudo apt install ./czhub_0.7.0_all.deb
 ```
 
 czhub appears in the launcher. The first launch runs setup:
@@ -45,8 +45,20 @@ Open any app and choose **Install / Update / Reinstall from GitHub**, or use
 
 Safety checks before installing: SHA-256 against GitHub's published digest
 (when present), CPU type (.deb `Architecture`, or the program's ELF header),
-and a warning if a .deb's package name doesn't match the store app. Only
-apt/dpkg run as root, via `sudo -n` when czhub isn't already root.
+and a warning if a .deb's package name doesn't match the store app.
+
+The app never uses sudo. Installs, removals and the background-check switch
+go through czhub's installer service (`czhub/helper.py`), started by
+`czhub-helper.socket` once per request, so nothing runs at idle. It is the
+only part of czhub that runs as root, and it trusts nothing the app sends:
+
+- It downloads the release asset from GitHub itself, given only the repo,
+  tag and file name, so only a file really published on GitHub installs.
+- It installs only APPLaunch apps (a `.desktop` file in
+  `/usr/share/APPLaunch/applications`) and never replaces or removes a
+  system package (Essential, or Priority required/important).
+- A .deb built from source on the device isn't installed by the service.
+  czhub shows the `sudo apt install` command to run in the Terminal.
 
 Installs are recorded in `~/.config/czhub/installed.json` (repo, tag, file,
 SHA-256). Apps installed this way show up under My installed apps.
@@ -231,7 +243,7 @@ screenshots, icon, license, share code `CZHB`, permissions). It declares
 folder to `github.com/roperunner0/czhub`, then:
 
 ```bash
-czdev publish --deb dist/czhub_0.6.0_all.deb
+czdev publish --deb dist/czhub_0.7.0_all.deb
 ```
 
 A first release needs a short video of the app running on a real device,

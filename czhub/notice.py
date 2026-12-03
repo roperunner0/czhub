@@ -37,6 +37,16 @@ def set_enabled(on):
         text = before.rstrip("\n") + ("\n" if before.strip() else "") + after.lstrip("\n")
     if on:
         text = (text.rstrip("\n") + "\n\n" if text.strip() else "") + BLOCK
-    with open(rc, "w") as f:
-        f.write(text)
+    try:
+        with open(rc, "w") as f:
+            f.write(text)
+    except OSError:
+        # Gh0st OS locks ~/.bashrc for apps, so a sandboxed app can't start
+        # code in the Terminal. The Terminal itself isn't sandboxed.
+        raise ReadOnlyRc("~/.bashrc is read-only for apps here (Gh0st OS). In the "
+                         "Terminal, run: czhub notice " + ("on" if on else "off")) from None
     return enabled()
+
+
+class ReadOnlyRc(OSError):
+    pass

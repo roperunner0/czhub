@@ -73,8 +73,7 @@ Safety checks, before anything is installed:
 
 Apps from GitHub aren't reviewed by the App Store. Only install from developers you trust.
 
-Admin rights: installing needs root. czhub uses passwordless sudo, which the default user normally has. If you see "needs admin rights", czhub has already downloaded the file. Open the Terminal and install it by hand:
-  sudo apt install ~/.cache/czhub/downloads/<file>.deb
+Admin rights: installing needs root, so czhub's own installer service does it. The app itself never gets admin rights. The service downloads the release from GitHub itself and checks it again, so only real GitHub releases install. It installs only apps (packages with a launcher entry) and never replaces a system package.
 
 Uninstall: open the app in czhub and choose Uninstall. Updates: when GitHub has a newer release, the app shows UPDATE and the Update option."""),
 
@@ -85,7 +84,7 @@ What happens:
 1. czhub downloads the source code for that exact release.
 2. It runs the developer's build.sh (if any) and stage.sh. These run as you, not as admin.
 3. It packs the .deb the same way M5Stack's own packaging script does, using the release's version number.
-4. It installs it like any other update.
+4. It doesn't install it. czhub's installer service only installs releases it downloads from GitHub, never a file built on the device. czhub shows the command to install the build by hand in the Terminal (sudo apt install ...).
 
 Good to know:
 • Source code downloads have no GitHub checksum. czhub fetches the exact release tag over a secure connection.

@@ -24,6 +24,9 @@ def friendly_error(e):
     from ..installer import InstallError
     if isinstance(e, InstallError):
         return str(e)
+    from ..notice import ReadOnlyRc
+    if isinstance(e, ReadOnlyRc):
+        return str(e)
     s = str(e)
     if "Name or service" in s or "Temporary failure" in s or "urlopen" in s:
         return "No internet connection. Check Wi-Fi in Settings. Press H for help."

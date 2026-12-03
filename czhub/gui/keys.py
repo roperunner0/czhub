@@ -12,8 +12,10 @@ EVENT_FMT = "llHHi"  # struct input_event on 64-bit Linux
 EVENT_SIZE = struct.calcsize(EVENT_FMT)
 EV_KEY = 0x01
 
-# Cardputer keypad, from M5Stack's examples (Demo_2048/main.c)
+# Cardputer keypad, from M5Stack's examples (Demo_2048/main.c). Under Gh0st
+# these paths are the app's own keyboard, the only input device it sees.
 CARDPUTER_KBD = "/dev/input/by-path/platform-3f804000.i2c-event"
+CARDPUTER_KBD_NAMED = "/dev/input/cardputer-zero-internal"
 
 KEY_ESC, KEY_BACKSPACE, KEY_TAB, KEY_ENTER = 1, 14, 15, 28
 KEY_LEFTSHIFT, KEY_RIGHTSHIFT, KEY_SPACE = 42, 54, 57
@@ -69,8 +71,11 @@ def translate(code, shift=False, typing=False):
 
 
 def _find_keyboards():
-    if os.path.exists(CARDPUTER_KBD):
-        return [CARDPUTER_KBD]
+    env = os.environ.get("LV_LINUX_KEYBOARD_DEVICE")
+    for path in (env, CARDPUTER_KBD_NAMED, CARDPUTER_KBD):
+        if path and os.path.exists(path):
+            return [path]
+    # Not a Cardputer (a PC while developing): any key device.
     found = []
     try:
         with open("/proc/bus/input/devices") as f:

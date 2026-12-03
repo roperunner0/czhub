@@ -2,6 +2,8 @@
 import shutil
 import subprocess
 
+import os
+
 from .installer import InstallError, root_cmd
 
 TIMER = "czhub-update-check.timer"
@@ -21,6 +23,10 @@ def enabled():
 
 
 def set_enabled(on):
+    if os.geteuid() != 0:
+        from . import helper
+        helper.call({"op": "timer", "on": bool(on)})
+        return enabled()
     action = ["enable", "--now"] if on else ["disable", "--now"]
     r = subprocess.run(root_cmd(["systemctl"] + action + [TIMER]),
                        capture_output=True, text=True)

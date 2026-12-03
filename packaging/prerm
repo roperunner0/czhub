@@ -2,5 +2,6 @@
 set -e
 if [ -d /run/systemd/system ] && [ "$1" = "remove" ]; then
     systemctl disable --now czhub-update-check.timer || true
+    systemctl disable --now czhub-helper.socket || true
 fi
 exit 0
