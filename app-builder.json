@@ -1,6 +1,6 @@
 {
   "package_name": "czhub",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "app_name": "czhub",
   "bin_name": "czhub",
   "description": "GitHub companion for the App Store: check, install and update apps from GitHub",

@@ -422,10 +422,15 @@ def wrap(path, kind, owner, repo, tag, title=None, terminal=True, icon=None):
 # ─────────────────────────── install / remove ───────────────────────────
 
 def install_deb(path, log):
-    """Install with apt (pulls in dependencies), falling back to dpkg."""
+    """Install with apt (pulls in dependencies), falling back to dpkg.
+
+    --reinstall matters: without it apt skips a .deb whose version is
+    already installed ("already the newest version") and exits 0, so a
+    rebuilt package with the same version number never lands.
+    """
     path = os.path.abspath(path)
     if shutil.which("apt-get"):
-        rc = _run(root_cmd(["apt-get", "install", "-y", "--allow-downgrades",
+        rc = _run(root_cmd(["apt-get", "install", "-y", "--reinstall", "--allow-downgrades",
                             "-o", "Dpkg::Options::=--force-confnew", path]), log)
         if rc == 0:
             return

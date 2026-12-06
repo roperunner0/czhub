@@ -99,7 +99,7 @@ def _find_keyboards():
             return [path]
     # Same keyboard, under its /dev/input/eventN name.
     for dev, name in _input_devices():
-        if name.startswith("tca8418"):
+        if "tca8418" in name.lower():
             return [dev]
     # Not a Cardputer (a PC while developing): any key device.
     found = []
@@ -125,8 +125,12 @@ def _find_keyboards():
     return found
 
 
-def _input_devices():
-    """(/dev/input/eventN, device name) for each keyboard-like device."""
+BUS_I2C = 0x18  # the on-board keypad; USB is 0x03, Bluetooth 0x05
+
+
+def _input_devices(full=False):
+    """(/dev/input/eventN, device name) for each device; with full=True,
+    (path, name, bus) so callers can tell USB/Bluetooth from on-board."""
     out = []
     try:
         with open("/proc/bus/input/devices") as f:
@@ -136,19 +140,33 @@ def _input_devices():
     for b in blocks:
         name = re.search(r'N: Name="([^"]*)"', b)
         m = re.search(r"H: Handlers=.*?(event\d+)", b)
+        bus = re.search(r"I: Bus=([0-9a-fA-F]+)", b)
         if name and m:
-            out.append(("/dev/input/" + m.group(1), name.group(1)))
+            row = ("/dev/input/" + m.group(1), name.group(1))
+            out.append(row + (int(bus.group(1), 16) if bus else None,) if full else row)
     return out
 
 
 def is_builtin(path):
-    """True if path is the CardputerZero's own keyboard."""
+    """True if path is the CardputerZero's own keyboard.
+
+    CZHUB_KEYMAP=cp0 or =pc forces the answer. Otherwise: the known device
+    paths, a tca8418 name, or any keyboard on the I2C bus (the on-board
+    keypad, whatever the image names it)."""
+    force = os.environ.get("CZHUB_KEYMAP", "").lower()
+    if force in ("cp0", "pc"):
+        return force == "cp0"
     real = os.path.realpath(path)
     for p in (CARDPUTER_KBD_NAMED, CARDPUTER_KBD):
         if os.path.exists(p) and os.path.realpath(p) == real:
             return True
-    return any(os.path.realpath(dev) == real and name.startswith("tca8418")
-               for dev, name in _input_devices())
+    for dev, name, bus in _input_devices(full=True):
+        if os.path.realpath(dev) != real:
+            continue
+        if "tca8418" in name.lower():
+            return True
+        return bus == BUS_I2C
+    return False
 
 
 class KeyReader:

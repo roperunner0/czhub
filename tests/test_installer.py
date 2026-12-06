@@ -152,6 +152,17 @@ class TestTypingKeys(unittest.TestCase):
         self.assertEqual(t(12), "char:-")
         self.assertEqual(t(keys.KEY_SEMICOLON, True), "char::")
 
+    def test_i2c_keyboard_is_builtin(self):
+        """A keyboard on the I2C bus gets the Sym table even under another name."""
+        from unittest import mock
+        devs = [("/dev/input/event7", "some-keypad", 0x18), ("/dev/input/event8", "USB KB", 0x03)]
+        with mock.patch.object(keys, "_input_devices", return_value=devs), \
+                mock.patch.dict(os.environ, {"CZHUB_KEYMAP": ""}):
+            self.assertTrue(keys.is_builtin("/dev/input/event7"))
+            self.assertFalse(keys.is_builtin("/dev/input/event8"))
+        with mock.patch.dict(os.environ, {"CZHUB_KEYMAP": "pc"}):
+            self.assertFalse(keys.is_builtin("/dev/input/event7"))
+
     def test_cardputer_sym_layer(self):
         """Built-in keyboard: Sym symbols arrive as the driver's own codes."""
         t = lambda code: keys.translate(code, typing=True, builtin=True)  # noqa: E731

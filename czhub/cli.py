@@ -5,9 +5,12 @@
   czhub whoami       show the signed-in account
   czhub store        list store apps and the GitHub repo each maps to
   czhub check        check installed apps for newer GitHub releases
+  czhub keytest      show what each key press sends (typing problems)
 """
 import argparse
 import json
+import os
+import struct
 import sys
 import urllib.error
 
@@ -123,6 +126,47 @@ def cmd_notice(hub, args):
         print("Turn it on with: czhub notice on")
 
 
+def cmd_keytest(hub, args):
+    """Show what the keyboard sends, for debugging typing problems."""
+    import select
+    import time
+    from .gui import keys
+    paths = keys._find_keyboards()
+    if not paths:
+        print("No keyboard found. Are you in the 'input' group?")
+        return 1
+    fds = {}
+    for path in paths:
+        try:
+            fds[os.open(path, os.O_RDONLY | os.O_NONBLOCK)] = path
+        except OSError as e:
+            print(f"Can't open {path}: {e}")
+    for dev, name, bus in keys._input_devices(full=True):
+        if any(os.path.realpath(dev) == os.path.realpath(p) for p in paths):
+            print(f"{dev}  name={name!r}  bus=0x{bus or 0:02x}")
+    for fd, path in fds.items():
+        print(f"reading {path}  built-in layout: {keys.is_builtin(path)}")
+    print(f"Press keys (Sym+N etc.) for {args.seconds}s. Ctrl+C to stop.", flush=True)
+    end = time.time() + args.seconds
+    shift = False
+    while time.time() < end:
+        r, _, _ = select.select(list(fds), [], [], 0.5)
+        for fd in r:
+            data = os.read(fd, keys.EVENT_SIZE * 32)
+            for i in range(0, len(data) - keys.EVENT_SIZE + 1, keys.EVENT_SIZE):
+                _, _, etype, code, value = struct.unpack_from(keys.EVENT_FMT, data, i)
+                if etype != keys.EV_KEY:
+                    continue
+                if code in (keys.KEY_LEFTSHIFT, keys.KEY_RIGHTSHIFT):
+                    shift = value != 0
+                if value != 1:
+                    continue
+                b = fd in fds and keys.is_builtin(fds[fd])
+                print(f"code {code:3}  shift={int(shift)}  typing -> "
+                      f"{keys.translate(code, shift, True, builtin=b)}", flush=True)
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="czhub")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -142,6 +186,8 @@ def main(argv=None):
     sub.add_parser("updates", help="show the last update report")
     n = sub.add_parser("notice", help="Terminal notice when updates are waiting")
     n.add_argument("state", nargs="?", choices=["on", "off", "status"], default="status")
+    k = sub.add_parser("keytest", help="show what each key press sends")
+    k.add_argument("seconds", nargs="?", type=int, default=20)
     args = p.parse_args(argv)
     try:
         hub = Hub(system=getattr(args, "system", False))

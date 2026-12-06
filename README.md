@@ -17,7 +17,7 @@ screen (press **H**).
 ## Install on the Cardputer
 
 ```bash
-sudo apt install ./czhub_0.7.1_all.deb
+sudo apt install ./czhub_0.7.2_all.deb
 ```
 
 czhub appears in the launcher. The first launch runs setup:
@@ -251,7 +251,7 @@ screenshots, icon, license, share code `CZHB`, permissions). It declares
 folder to `github.com/roperunner0/czhub`, then:
 
 ```bash
-czdev publish --deb dist/czhub_0.7.1_all.deb
+czdev publish --deb dist/czhub_0.7.2_all.deb
 ```
 
 A first release needs a short video of the app running on a real device,
