@@ -17,7 +17,7 @@ screen (press **H**).
 ## Install on the Cardputer
 
 ```bash
-sudo apt install ./czhub_0.7.0_all.deb
+sudo apt install ./czhub_0.7.1_all.deb
 ```
 
 czhub appears in the launcher. The first launch runs setup:
@@ -115,10 +115,18 @@ Code: `czhub/art.py` (`class Art`, `def icon(`, `def screenshot(`),
 ## Update checks
 
 A systemd timer (`czhub-update-check.timer`) runs `czhub check-updates
---system` 10 minutes after boot and then every 6 hours (±20 min). It checks
-every installed store app and every app czhub installed from GitHub (for all
-users), then writes `/var/lib/czhub/updates.json`. **It never installs
-anything.**
+--system` 10 minutes after boot and at 03:00, 09:00, 15:00 and 21:00 (±20 min),
+catching up a missed run if the device was off. It checks
+every app on the launcher — store apps, apps czhub installed from GitHub (for
+all users), the apps that shipped on the device, and anything copied in by hand
+— then writes `/var/lib/czhub/updates.json`. **It never installs anything.**
+
+An app is matched to a GitHub repo by its store entry, by a `repo_overrides`
+entry in `~/.config/czhub/config.json`, or by the `Homepage:` field of its
+installed `.deb`. An app with no repo is still listed, as `no repo`: nothing can
+check it, and apt can't either, since these packages come from local `.deb`
+files and no apt source offers a newer one. An app with no owning package at all
+is listed as `no version`.
 
 - czhub's main menu shows the count, including the last background result
   while a fresh check runs.
@@ -243,7 +251,7 @@ screenshots, icon, license, share code `CZHB`, permissions). It declares
 folder to `github.com/roperunner0/czhub`, then:
 
 ```bash
-czdev publish --deb dist/czhub_0.7.0_all.deb
+czdev publish --deb dist/czhub_0.7.1_all.deb
 ```
 
 A first release needs a short video of the app running on a real device,

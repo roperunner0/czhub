@@ -23,7 +23,7 @@ OUT="${1:-dist}"
 PREFIX=/usr/share/APPLaunch
 APPDIR=$PREFIX/apps/$PKG
 
-python3 -m unittest -q tests.test_core tests.test_gui tests.test_installer tests.test_updates tests.test_builder tests.test_art tests.test_helper tests.test_gh0st
+python3 -m unittest -q tests.test_core tests.test_gui tests.test_installer tests.test_updates tests.test_builder tests.test_art tests.test_helper tests.test_gh0st tests.test_device_apps
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT

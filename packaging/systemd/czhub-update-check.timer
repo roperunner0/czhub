@@ -1,9 +1,13 @@
 [Unit]
-Description=czhub: check for app updates every 6 hours
+Description=czhub: check for app updates four times a day
 
 [Timer]
+# A calendar schedule, not OnUnitActiveSec=: Persistent= only catches up missed
+# calendar runs, and with monotonic triggers alone a timer that elapsed while
+# the device was off is left with nothing to schedule and never fires again.
+OnCalendar=03,09,15,21:00:00
+# Plus one check shortly after boot, since the device is off most of the time.
 OnBootSec=10min
-OnUnitActiveSec=6h
 RandomizedDelaySec=20min
 Persistent=true
 

@@ -43,6 +43,10 @@ class UpdatesBase(unittest.TestCase):
             mock.patch("czhub.github.GitHub.file_exists", return_value=False),
             mock.patch.object(installer, "_user_config_dirs",
                               side_effect=lambda: [os.path.join(self.d, "cfg")]),
+            # Keep the real /usr/share/APPLaunch out: these tests are about the
+            # store and czhub's own installs. See tests/test_device_apps.py.
+            mock.patch.object(installer, "launcher_apps", return_value={}),
+            mock.patch.object(installer, "deb_homepages", return_value={}),
         ]
         for p in self.patches:
             p.start()
