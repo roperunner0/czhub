@@ -96,7 +96,7 @@ class DemoHub(service.Hub):
     def check_installed(self, progress=None, force=False):
         ups = super().check_installed(progress, force)
         for a in self.apps:
-            if a["installed"] and self.status(a) in ("update", "skipped") and \
+            if a.get("present") and self.status(a) in ("update", "skipped") and \
                     not self.candidates(a):
                 self.buildable(a)
         return ups
@@ -110,6 +110,7 @@ class DemoHub(service.Hub):
             a["source"] = list(a["source"]) if a["source"] else None
             a["matched_by"] = "source" if a["source"] else None
             a["installed"] = INSTALLED.get(a["package"])
+            a["present"] = bool(a["installed"])
             a["store"] = True
             art = os.environ.get("CZHUB_DEMO_ART")  # test-only: folder of real store art
             if art and os.path.isdir(os.path.join(art, a["package"])):
@@ -208,6 +209,7 @@ class DemoHub(service.Hub):
         before = app["installed"]
         after = ("1.1.0+git20261127.f07d36f" if branch else rel["version"]) + "-m5stack1"
         app["installed"] = after
+        app["present"] = True
         return {"package": app["package"], "version": after, "before": before, "after": after,
                 "changed": True, "still_behind": False, "verified": False, "log": ["(demo)"],
                 "wrapped": False, "from_source": True}
@@ -215,6 +217,7 @@ class DemoHub(service.Hub):
     def repo_app(self, owner, repo, package=None, title=None):
         a = super().repo_app(owner, repo, package, title)
         a["installed"] = None
+        a["present"] = False
         return a
 
     def install(self, app, cand, progress=None, cancelled=lambda: False, step=None,
@@ -239,6 +242,7 @@ class DemoHub(service.Hub):
         rel = self.cached_release(app)
         before = app["installed"]
         app["installed"] = rel["version"]
+        app["present"] = True
         return {"package": app["package"], "version": rel["version"],
                 "before": before, "after": rel["version"], "changed": before != rel["version"],
                 "still_behind": False,
@@ -248,6 +252,7 @@ class DemoHub(service.Hub):
     def uninstall(self, app):
         time.sleep(0.5)
         app["installed"] = None
+        app["present"] = False
         return []
 
     def readme(self, app):

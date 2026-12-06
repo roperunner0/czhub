@@ -98,7 +98,7 @@ Build latest code (main branch):
 Some apps were ported to the CardputerZero after their last GitHub release (RaspyJack is one). Their latest release is the older, original version, so czhub doesn't count it as an update. Instead it offers to build the newest commit. Its version looks like 0.1.4+git20261127.f07d36f, which sorts above the App Store's 0.1.4. It's not an official release, so it may be less tested."""),
 
     "updates": ("Update checks & reviewing updates", """\
-czhub checks your installed apps against GitHub every 6 hours in the background, even when czhub isn't open.
+czhub checks every app on your launcher against GitHub four times a day in the background, even when czhub isn't open.
 
 When updates are found:
 • czhub's main menu shows how many.
@@ -124,7 +124,8 @@ NEWER: not installed; GitHub has a newer release than the App Store.
 ✓: up to date.
 skipped: GitHub has a newer version, but you chose to skip it.
 ✓ with "(old)" on GitHub: the latest GitHub release is from before the app was ported to the CardputerZero, so it isn't an update even if its number is bigger. You can build the latest code instead.
-no repo: the developer didn't list a GitHub repo, and czhub couldn't find one.
+no repo: the developer didn't list a GitHub repo, and czhub couldn't find one. Apps that came with the device usually have none.
+no version: the app is on your launcher but no package owns it, so there's no version number to compare. Someone copied it onto the device by hand.
 no release: the repo exists but has no releases to compare.
 (guess): czhub found the repo by searching the developer's account. It's usually right, but check the README.
 Blank: not checked yet. Open the app or press R."""),
@@ -134,8 +135,12 @@ App Store apps can list their source code repo, but it's optional. About 1 in 5 
 
 When that happens, czhub looks through the developer's GitHub account for a repo with the same name as the app, and marks what it finds as (guess).
 
-You can also link an app yourself. In the Terminal, edit ~/.config/czhub/config.json and add:
-  "repo_overrides": {"app-name": "owner/repo"}"""),
+Apps that aren't in the store at all — the ones that came on the device, and anything installed by hand — are listed too, under Installed. Most have no repo to check, and apt has no source for them either, so nothing can tell you when they change.
+
+You can link any app yourself. In the Terminal, edit ~/.config/czhub/config.json and add:
+  "repo_overrides": {"app-name": "owner/repo"}
+
+Use the name czhub shows under the title. czhub also reads the Homepage: field of an installed .deb, so an app that points at its own GitHub repo is linked for you."""),
 
     "privacy": ("Your account & data", """\
 When you sign in, czhub saves a sign-in token on this device at ~/.config/czhub/token. Only your user can read it.

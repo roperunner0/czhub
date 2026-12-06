@@ -366,7 +366,7 @@ class HomeScreen(Screen):
     def items(self):
         hub = self.hub
         apps = hub.apps
-        mine = [a for a in apps if a["installed"]]
+        mine = [a for a in apps if a.get("present")]
         linked = sum(1 for a in apps if a["source"])
         if self.check and not self.check.done:
             r = hub.read_report()
@@ -464,6 +464,8 @@ def badge(d, hub, app, x_right, y):
         return ui.pill(d, x_right, y, "✓", GREEN)
     if st == S.NO_REPO:
         return ui.pill(d, x_right, y, "no repo", MUTED, filled=False)
+    if st == S.NO_VERSION:
+        return ui.pill(d, x_right, y, "no version", MUTED, filled=False)
     if st == S.NO_RELEASE:
         return ui.pill(d, x_right, y, "no release", MUTED, filled=False)
     if st == S.SKIPPED:
@@ -487,7 +489,7 @@ class AppListScreen(Screen):
         hub = self.hub
         apps = hub.apps
         if self.mode == "installed":
-            apps = [a for a in apps if a["installed"]]
+            apps = [a for a in apps if a.get("present")]
         elif self.mode == "updates":
             apps = hub.updates()
         if self.query:
@@ -568,10 +570,10 @@ class AppListScreen(Screen):
             if not ui.paste_icon(d, hub.art.icon(a, 14), 9, y + 1):
                 ui.icon_placeholder(d, 9, y + 1, 14, (a["title"][:1] or "?").upper())
             tx = 28
-            name_f = font(11, True) if a["installed"] else font(11)
+            name_f = font(11, True) if a.get("present") else font(11)
             title = ui.ellipsize(d, a["title"], name_f, bx - tx - 14)
             d.text((tx, y + 1), title, font=name_f, fill=FG)
-            if a["installed"]:
+            if a.get("present"):
                 tw = ui.text_w(d, title, name_f)
                 d.ellipse([tx + tw + 5, y + 6, tx + tw + 9, y + 10], fill=GREEN)
         self.top = ui.list_rows(d, len(apps), self.sel, self.top, row, y0=y0)
@@ -708,10 +710,13 @@ class AppDetailScreen(Screen):
         meta = a["summary"] or a["package"]
         d.text((tx, y), ui.ellipsize(d, meta, font(10), W - tx - 8), font=font(10), fill=FG)
         y += 13
-        by = "by " + (a["author"] or a.get("publisher") or "unknown")
+        who = a["author"] or a.get("publisher")
+        # Apps that aren't in the store have no author to name; don't invent one.
+        by = ("by " + who) if who else ("" if a.get("device") else "by unknown")
         if a["categories"]:
-            by += " · " + a["categories"][0]
-        d.text((tx, y), ui.ellipsize(d, by, font(9), W - tx - 8), font=font(9), fill=MUTED)
+            by = (by + " · " if by else "") + a["categories"][0]
+        if by:
+            d.text((tx, y), ui.ellipsize(d, by, font(9), W - tx - 8), font=font(9), fill=MUTED)
         y += 15
         # version strip
         rel = hub.cached_release(a)
@@ -728,7 +733,8 @@ class AppDetailScreen(Screen):
         else:
             ghv, ghc = "none", MUTED
         store_v = a["version"] or ("not in store" if not a.get("store", True) else "?")
-        cols = [("Installed", a["installed"] or "—", FG if a["installed"] else MUTED),
+        inst = a["installed"] or ("yes" if a.get("present") else "—")
+        cols = [("Installed", inst, FG if a.get("present") else MUTED),
                 ("Store", store_v, FG if a["version"] else MUTED), ("GitHub", ghv, ghc)]
         cw = (W - 16) // 3
         d.rounded_rectangle([x - 2, y, W - 7, y + 27], radius=4, fill=PANEL)
@@ -893,7 +899,7 @@ class AccountScreen(Screen):
         self.app.push(TaskScreen(
             "Background checks", lambda: self.hub.bg_set(not on),
             lambda res: (f"Background checks are {'on' if res else 'off'}. "
-                         + ("czhub will check your apps every 6 hours and show a badge "
+                         + ("czhub will check your apps four times a day and show a badge "
                             "when updates are ready." if res else
                             "Open czhub or press R on the main menu to check by hand."))))
 

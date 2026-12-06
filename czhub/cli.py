@@ -67,13 +67,16 @@ def cmd_store(hub, args):
 def cmd_check(hub, args):
     hub.load_apps()
     hub.check_installed(force=args.refresh)
-    mine = [a for a in hub.apps if a["installed"]]
+    mine = [a for a in hub.apps if a.get("present")]
     for a in mine:
         rel = hub.cached_release(a)
         gh = rel["version"] if rel else "-"
-        print(f"{a['title'][:20]:20} inst={a['installed']:>12} gh={gh:>10}  {hub.status(a)}")
+        inst = a["installed"] or "?"
+        print(f"{a['title'][:20]:20} inst={inst:>12} gh={gh:>10}  {hub.status(a)}")
     n = sum(1 for a in mine if hub.status(a) == UPDATE)
-    print(f"\n{len(mine)} store app(s) installed, {n} with a newer GitHub release")
+    linked = sum(1 for a in mine if a["source"])
+    print(f"\n{len(mine)} app(s) on this device, {linked} linked to a repo, "
+          f"{n} with a newer GitHub release")
 
 
 def cmd_check_updates(hub, args):
@@ -81,7 +84,7 @@ def cmd_check_updates(hub, args):
     import time
     hub.load_apps(force=True)
     if not args.quiet:
-        mine = sum(1 for a in hub.apps if a["installed"])
+        mine = sum(1 for a in hub.apps if a.get("present"))
         print(f"Checking {mine} installed app(s) against GitHub…", flush=True)
     hub.check_installed(force=True)
     report = hub.write_report()

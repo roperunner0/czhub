@@ -7,7 +7,7 @@ import os
 from .installer import InstallError, root_cmd
 
 TIMER = "czhub-update-check.timer"
-INTERVAL_TEXT = "every 6 hours"
+INTERVAL_TEXT = "four times a day"
 
 
 def available():

@@ -1,13 +1,14 @@
 """Shared logic for the GUI and CLI: apps, repo matching, release checks."""
 import json
 import os
+import re
 import socket
 import ssl
 import time
 import urllib.error
 
 from . import auth, config, installer
-from .github import GitHub
+from .github import GitHub, parse_repo
 from .http import HTTPError, request_json
 from .store import load_registry, normalise
 from .textfmt import plain
@@ -24,6 +25,7 @@ CURRENT = "current"
 NO_REPO = "no_repo"
 NO_RELEASE = "no_release"
 UNCHECKED = "unchecked"
+NO_VERSION = "no_version"  # on the launcher, but no package: nothing to compare
 PRE_PORT = "pre_port"      # latest release predates the CardputerZero version
 SKIPPED = "skipped"        # update exists but the user skipped this version
 
@@ -56,6 +58,15 @@ def net_check():
             "Wi-Fi may be weak or offline. Move closer or reconnect, then press R.")
     except OSError as e:
         return False, "Network error", f"{e}. Press R to retry."
+
+
+def _device_title(name):
+    """A readable title for an app that has no store entry and no .desktop
+    Name=: 'm5cardputerzero-ir-remote' -> 'IR Remote'. Display only."""
+    base = re.sub(r"^(m5)?cardputerzero[-_]?", "", name, flags=re.I) or name
+    words = [w for w in re.split(r"[-_.]+", base) if w]
+    return " ".join(w.upper() if w.isalpha() and len(w) <= 3 else w.capitalize()
+                    for w in words) or name
 
 
 class Hub:
@@ -144,8 +155,10 @@ class Hub:
                 if g:
                     a["source"], a["matched_by"] = g, "guess"
             a["installed"] = self.installed.get(a["package"])
+            a["present"] = bool(a["installed"])
             a["store"] = True
         apps += self._github_only_apps({a["package"] for a in apps})
+        apps += self._device_apps({a["package"] for a in apps})
         apps.sort(key=lambda a: a["title"].lower())
         self.apps = apps
         return apps
@@ -164,6 +177,49 @@ class Hub:
                                      title=info.get("title")))
         return out
 
+    def _device_apps(self, known):
+        """Apps on this device that neither the store nor czhub's own records
+        account for: the launcher's own apps, whatever shipped on the image, and
+        anything copied in by hand.
+
+        Without this pass such an app is checked by nothing at all. czhub skips
+        it because it isn't in the registry, and apt can't help either: these
+        packages came from local .deb files, so no apt source offers a newer
+        one. Listing them with "no repo" is honest, and a repo_overrides entry
+        (or a Homepage: field in the .deb) turns one into a real check.
+        """
+        found = installer.launcher_apps()
+        new = {k: i for k, i in found.items() if k not in known}
+        homes = installer.deb_homepages(sorted(i["package"] for i in new.values()
+                                               if i["package"]))
+        out = []
+        for key, info in sorted(new.items()):
+            pkg = info["package"]
+            if pkg and pkg not in self.installed:
+                continue  # config files left behind by a package that's gone
+            out.append(self.device_app(key, self.installed.get(pkg) if pkg else None,
+                                       title=info.get("title"),
+                                       homepage=homes.get(pkg)))
+        return out
+
+    def device_app(self, name, version, title=None, homepage=None):
+        """An app entry for something installed outside the store."""
+        source, matched = None, None
+        override = self.cfg.get("repo_overrides", {}).get(name)
+        if override:
+            source, matched = override.split("/", 1), "manual"
+        elif homepage:
+            r = parse_repo(homepage)
+            if r:
+                source, matched = list(r), "homepage"
+        return {"package": name, "title": title or _device_title(name),
+                "summary": ("On this device, not in the store" if version else
+                            "Copied onto this device by hand"),
+                "description": "", "version": None, "author": "", "categories": [],
+                "icon_url": "", "screenshots": [],
+                "source": source, "publisher": None, "matched_by": matched,
+                "installed": version, "present": True, "store": False, "device": True}
+
     def repo_app(self, owner, repo, package=None, title=None):
         """An app entry for any GitHub repo (used for non-store installs)."""
         pkg = package or installer.wrap_name(owner, repo)
@@ -171,7 +227,8 @@ class Hub:
                 "description": "", "version": None, "author": owner, "categories": [],
                 "icon_url": "", "screenshots": [],
                 "source": [owner, repo], "publisher": owner, "matched_by": "manual",
-                "installed": self.installed.get(pkg), "store": False}
+                "installed": self.installed.get(pkg),
+                "present": bool(self.installed.get(pkg)), "store": False}
 
     def find_tracked_package(self, app):
         """If czhub installed this app (maybe under another package name), that name."""
@@ -230,6 +287,8 @@ class Hub:
             return NO_RELEASE
         if rel.get("pre_port"):
             return PRE_PORT
+        if app.get("present") and not app["installed"]:
+            return NO_VERSION
         if app["installed"]:
             if not newer(rel["version"], app["installed"]):
                 return CURRENT
@@ -239,15 +298,24 @@ class Hub:
         return NEWER if newer(rel["version"], app["version"]) else CURRENT
 
     def check_installed(self, progress=None, force=False):
-        """Check every installed app. One slow or failing app doesn't stop the
-        rest; failures are listed in self.check_errors. Raises only if every
-        app failed for network reasons (i.e. we're offline)."""
-        mine = [a for a in self.apps if a["installed"]]
+        """Check every app on this device. One slow or failing app doesn't stop
+        the rest; failures are listed in self.check_errors. Raises only if every
+        app we tried to reach failed for network reasons (i.e. we're offline).
+
+        Most devices carry apps with no repo to check - the ones that shipped on
+        the image, and anything installed by hand. They are listed, and skipped
+        here without touching the network, so they must not count towards either
+        side of that "everything failed" test.
+        """
+        mine = [a for a in self.apps if a.get("present")]
         self.check_errors = []
-        net_fail, last = 0, None
+        tried, net_fail, last = 0, 0, None
         for i, a in enumerate(mine):
             if progress:
                 progress(i, len(mine), a["title"])
+            if not (a["source"] or a.get("publisher")):
+                continue  # no repo to reach: nothing to ask GitHub about
+            tried += 1
             try:
                 self.resolve(a)
                 self.release(a, force=force)
@@ -261,12 +329,12 @@ class Hub:
             except OSError as e:  # URLError, timeouts, TLS errors
                 net_fail, last = net_fail + 1, e
                 self.check_errors.append((a["title"], "network"))
-        if mine and net_fail == len(mine):
+        if tried and net_fail == tried:
             raise last
         return [a for a in mine if self.status(a) == UPDATE]
 
     def updates(self):
-        return [a for a in self.apps if a["installed"] and self.status(a) == UPDATE]
+        return [a for a in self.apps if a.get("present") and self.status(a) == UPDATE]
 
     def skip_version(self, app):
         rel = self.cached_release(app)
@@ -338,6 +406,7 @@ class Hub:
                                           expect_package=expect, **kw)
         self.installed = installed_all()
         app["installed"] = self.installed.get(app["package"]) or self.installed.get(res["package"])
+        app["present"] = bool(app["installed"])
         # What actually changed, so the result screen can say so plainly.
         res["before"] = before.get(res["package"])
         res["after"] = self.installed.get(res["package"])
@@ -390,6 +459,7 @@ class Hub:
                                           expect_package=expect, title=app["title"], **kw)
         self.installed = installed_all()
         app["installed"] = self.installed.get(app["package"]) or self.installed.get(res["package"])
+        app["present"] = bool(app["installed"])
         if not app.get("store"):
             app["package"] = res["package"]
         res["before"] = before.get(res["package"])
@@ -406,6 +476,7 @@ class Hub:
         installer.uninstall(pkg, log)
         self.installed = installed_all()
         app["installed"] = self.installed.get(app["package"])
+        app["present"] = bool(app["installed"])
         self._refresh_report()
         return log
 

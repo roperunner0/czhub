@@ -82,6 +82,123 @@ def _run(cmd, log, timeout=900):
     return r.returncode
 
 
+# ────────────────── apps on the launcher ──────────────────
+
+def _app_paths():
+    """Every path under APP_PREFIX that marks one app: an app directory and a
+    .desktop entry. This reads the filesystem, not dpkg, so an app someone
+    copied in by hand counts too."""
+    out = []
+    for sub, keep in (("apps", lambda n: True),
+                      ("applications", lambda n: n.endswith(".desktop"))):
+        d = os.path.join(APP_PREFIX, sub)
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        out += [os.path.join(d, n) for n in names if keep(n)]
+    return out
+
+
+def _owners(paths):
+    """{path: package} for the paths dpkg owns.
+
+    One `dpkg -S` call with every path: `dpkg -S` per path would be dozens of
+    processes on a 1 GHz Pi. Paths dpkg doesn't own are simply absent.
+    """
+    if not paths or not shutil.which("dpkg"):
+        return {}
+    r = subprocess.run(["dpkg", "-S"] + paths, capture_output=True, text=True)
+    want = set(paths)
+    out = {}
+    for line in r.stdout.splitlines():
+        pkg, sep, path = line.partition(": ")
+        if not sep or path not in want:
+            continue
+        # "pkg1, pkg2: path" for a diverted file; the first owner will do.
+        out[path] = pkg.split(",")[0].strip().split(":", 1)[0]
+    return out
+
+
+def _desktop_name(path):
+    """The Name= of a .desktop entry: what the launcher calls the app."""
+    try:
+        with open(path, errors="replace") as f:
+            for line in f:
+                if line.startswith("Name="):
+                    return line[5:].strip() or None
+    except OSError:
+        pass
+    return None
+
+
+def _squash(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def _title_fits(pkg, base, name):
+    """Whether a .desktop Name= is the right title for the package that owns it.
+
+    A package normally owns the entry named after it. But the launcher package
+    owns one of the apps it ships, so its entry's name ("ZClaw") would be the
+    wrong title for the package as a whole: fall back to the package name then.
+    """
+    if not name:
+        return False
+    if not pkg:
+        return True
+    p, b = _squash(pkg), _squash(base)
+    related = b and (b == p or p.endswith(b) or p.startswith(b) or b.startswith(p))
+    return bool(related) or _squash(name) == p
+
+
+def launcher_apps():
+    """Every app the launcher shows, as {key: {"package", "title"}}.
+
+    key is the owning package name, or the app's own name on disk when no
+    package owns it. package is None for a hand-copied app: czhub can list it
+    but has no version to compare. title is the launcher's own Name=, when that
+    name belongs to the app as a whole.
+    """
+    paths = _app_paths()
+    owners = _owners(paths)
+    apps = {}
+    for p in paths:
+        base = os.path.basename(p)
+        desktop = base.endswith(".desktop")
+        if desktop:
+            base = base[:-len(".desktop")]
+        pkg = owners.get(p)
+        key = pkg or base
+        info = apps.setdefault(key, {"package": pkg, "title": None})
+        if pkg:
+            info["package"] = pkg
+        if desktop and not info["title"]:
+            name = _desktop_name(p)
+            if _title_fits(pkg, base, name):
+                info["title"] = name
+    return apps
+
+
+def deb_homepages(packages):
+    """{package: Homepage} for the installed packages that declare one.
+
+    A hand-built .deb often points at its own GitHub repo here, which is the
+    only automatic link czhub gets for an app that isn't in the store.
+    """
+    packages = [p for p in packages if p]
+    if not packages or not shutil.which("dpkg-query"):
+        return {}
+    r = subprocess.run(["dpkg-query", "-W", "-f=${Package}\t${Homepage}\n"] + packages,
+                       capture_output=True, text=True)
+    out = {}
+    for line in r.stdout.splitlines():
+        pkg, sep, home = line.partition("\t")
+        if sep and home.strip():
+            out[pkg] = home.strip()
+    return out
+
+
 # ─────────────────────────── picking assets ───────────────────────────
 
 def _arch_of_name(name):
