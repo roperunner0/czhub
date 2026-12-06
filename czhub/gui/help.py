@@ -23,6 +23,7 @@ Esc or Backspace: go back.
 H: help for the screen you're on.
 R: refresh (check GitHub again).
 S: search the app list. Type to filter, Enter or Esc when done.
+Symbols while typing: use Sym, e.g. Sym+N for / in owner/repo.
 Tab: switch list filter (All / Installed / Updates).
 Left / Right: page up and down in long text.
 Q: quit (from the main menu)."""),

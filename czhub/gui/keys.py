@@ -38,11 +38,33 @@ _NAV = {KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right",
 _ARROW_FALLBACK = {KEY_SEMICOLON: "up", KEY_DOT: "down", KEY_COMMA: "left",
                    KEY_SLASH: "right"}
 
+# CardputerZero built-in keyboard (tca8418c): the driver resolves the Sym layer
+# itself and sends its own codes for the blue symbols, e.g. Sym+N sends 92 for
+# '/'. Same 32 entries as the official launcher's cp0_keyboard_keymap.c. Only
+# for the built-in keyboard: on a USB keyboard these codes mean other keys.
+CP0_SYM = {26: "!", 27: "@", 39: "#", 40: "$", 41: "%", 43: "^", 51: "&",
+           52: "*", 53: "(", 94: ")", 55: "~", 69: "`", 70: "_", 71: "-",
+           72: "+", 73: "=", 74: "[", 75: "]", 76: "{", 77: "}", 79: ";",
+           80: ":", 81: "'", 82: '"', 83: "<", 85: ">", 86: "\\", 89: "|",
+           90: ",", 91: ".", 92: "/", 93: "?"}
+_CP0_SYM_HELP = 93  # Sym '?' opens help, like Shift+/ on a PC keyboard
 
-def translate(code, shift=False, typing=False):
-    """Map a key code to an action. In typing mode letters become 'char:x'."""
+
+def translate(code, shift=False, typing=False, builtin=False):
+    """Map a key code to an action. In typing mode letters become 'char:x'.
+
+    builtin=True means the code came from the CardputerZero's own keyboard,
+    whose Sym layer is looked up before the PC layout.
+    """
     if code in _NAV:
         return _NAV[code]
+    if builtin and code in CP0_SYM:
+        if code == _CP0_SYM_HELP:
+            return "help"
+        if typing:
+            return "char:" + CP0_SYM[code]
+        # Outside text fields keep the old arrow fallback for ; . , /
+        return {79: "up", 91: "down", 90: "left", 92: "right"}.get(code)
     if code == KEY_SLASH and shift:
         return "help"
     if typing:
@@ -75,6 +97,10 @@ def _find_keyboards():
     for path in (env, CARDPUTER_KBD_NAMED, CARDPUTER_KBD):
         if path and os.path.exists(path):
             return [path]
+    # Same keyboard, under its /dev/input/eventN name.
+    for dev, name in _input_devices():
+        if name.startswith("tca8418"):
+            return [dev]
     # Not a Cardputer (a PC while developing): any key device.
     found = []
     try:
@@ -99,14 +125,44 @@ def _find_keyboards():
     return found
 
 
+def _input_devices():
+    """(/dev/input/eventN, device name) for each keyboard-like device."""
+    out = []
+    try:
+        with open("/proc/bus/input/devices") as f:
+            blocks = f.read().split("\n\n")
+    except OSError:
+        return out
+    for b in blocks:
+        name = re.search(r'N: Name="([^"]*)"', b)
+        m = re.search(r"H: Handlers=.*?(event\d+)", b)
+        if name and m:
+            out.append(("/dev/input/" + m.group(1), name.group(1)))
+    return out
+
+
+def is_builtin(path):
+    """True if path is the CardputerZero's own keyboard."""
+    real = os.path.realpath(path)
+    for p in (CARDPUTER_KBD_NAMED, CARDPUTER_KBD):
+        if os.path.exists(p) and os.path.realpath(p) == real:
+            return True
+    return any(os.path.realpath(dev) == real and name.startswith("tca8418")
+               for dev, name in _input_devices())
+
+
 class KeyReader:
     def __init__(self):
         self.fds = []
+        self.builtin = set()
         for path in _find_keyboards():
             try:
-                self.fds.append(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
+                fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
             except OSError:
-                pass
+                continue
+            self.fds.append(fd)
+            if is_builtin(path):
+                self.builtin.add(fd)
         self.shift = False
         self.typing = False
         self.pending = []
@@ -136,7 +192,8 @@ class KeyReader:
                     self.shift = value != 0
                     continue
                 if value in (1, 2):  # press or auto-repeat
-                    act = translate(code, self.shift, self.typing)
+                    act = translate(code, self.shift, self.typing,
+                                    builtin=fd in self.builtin)
                     if act:
                         self.pending.append(act)
         return self.pending.pop(0) if self.pending else None

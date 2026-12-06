@@ -152,6 +152,25 @@ class TestTypingKeys(unittest.TestCase):
         self.assertEqual(t(12), "char:-")
         self.assertEqual(t(keys.KEY_SEMICOLON, True), "char::")
 
+    def test_cardputer_sym_layer(self):
+        """Built-in keyboard: Sym symbols arrive as the driver's own codes."""
+        t = lambda code: keys.translate(code, typing=True, builtin=True)  # noqa: E731
+        self.assertEqual(t(92), "char:/")   # Sym+N
+        self.assertEqual(t(91), "char:.")
+        self.assertEqual(t(70), "char:_")
+        self.assertEqual(t(71), "char:-")
+        self.assertEqual(t(80), "char::")
+        self.assertEqual(t(53), "char:(")   # not '/' on this keyboard
+        self.assertEqual(t(93), "help")
+        self.assertEqual(t(35), "char:h")   # plain letters unchanged
+        self.assertEqual(len(keys.CP0_SYM), 32)
+        # Outside text fields Sym ; . , / still move
+        nav = lambda code: keys.translate(code, builtin=True)  # noqa: E731
+        self.assertEqual([nav(79), nav(91), nav(90), nav(92)], ["up", "down", "left", "right"])
+        # A USB keyboard keeps the PC layout
+        self.assertEqual(keys.translate(26, typing=True), None)
+        self.assertEqual(keys.translate(keys.KEY_SLASH, typing=True), "char:/")
+
 
 if __name__ == "__main__":
     unittest.main()
